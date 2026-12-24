@@ -1,0 +1,58 @@
+apiVersion: geos.harness/v1
+kind: AgentHarnessConfig
+metadata:
+  name: GEOS default harness
+  description: Default dry-run configuration for validating GEOS actions.
+
+runtime:
+  mode: dry-run
+  max_turns: 16
+  step_timeout_seconds: 120
+  sandbox:
+    provider: container
+    network_access: restricted
+    read_only_workspace_default: true
+
+supervisor:
+  id: supervisor
+  role: Orchestrator
+  model:
+    provider: local
+    name: supervisor
+  routing:
+    allowed_sub_agents:
+      - compute-agent
+    require_plan_before_dispatch: true
+    max_parallel_sub_agents: 2
+
+sub_agents:
+  compute-agent:
+    role: Compute and repository assistant
+    model:
+      provider: local
+      name: compute-agent
+    permissions:
+      read:
+        - Centers/**
+        - README.md
+        - geos/**
+      write:
+        - artifacts/**
+        - datasets/**
+    tools: []
+
+approval_gates:
+  default_policy: require-approval-for-mutations
+  gates:
+    - id: protected-mutations
+      triggers:
+        - action: write
+        - action: publish
+      require_qa_policy_pass: true
+      approvers:
+        - human-reviewer
+      timeout_minutes: 60
+      on_timeout: deny
+
+# Controlled-live approvals require GEOS_APPROVAL_HMAC_KEY and a signed,
+# short-lived, action-and-target-bound token read through --approval-token-stdin.

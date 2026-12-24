@@ -12,10 +12,20 @@ description = "GEOS: Global Enterprise Operating System"
 authors = [{name = "Aaron Jobson", email = "aaron@jobson.dev"}]
 requires-python = ">=3.10"
 dependencies = [
-    # ... your other deps ...
-    "logging-json>=0.6.0",   # ← fixed here
+    "fastapi>=0.104.1,<1.0",
+    "pydantic>=2.5.0,<3.0",
+    "pydantic-settings>=2.1.0,<3.0",
+    "PyYAML>=6.0.2,<7.0",
+    "python-dotenv>=1.0.0,<2.0",
+    "python-json-logger>=2.0.7,<3.0",
 ]
 
+[project.scripts]
+geos-harness = "geos.harness:main"
+
+[tool.setuptools.packages.find]
+include = ["geos*"]
+exclude = ["tests*"]
 
 [tool.pytest.ini_options]
 minversion = "7.4"
