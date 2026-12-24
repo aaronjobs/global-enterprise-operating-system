@@ -184,7 +184,7 @@ FASTAPI_ENV=development
 FASTAPI_DEBUG=true
 FASTAPI_PORT=8000
 LOG_FORMAT=json
-LOG_LEVEL=info
+FASTAPI_LOG_LEVEL=info
 ```
 
 ## Deployment

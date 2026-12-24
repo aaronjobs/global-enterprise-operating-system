@@ -11,7 +11,7 @@ services:
       - FASTAPI_ENV=development
       - FASTAPI_DEBUG=true
       - LOG_FORMAT=json
-      - LOG_LEVEL=info
+      - FASTAPI_LOG_LEVEL=info
     volumes:
       - ./geos:/app/geos
       - ./tests:/app/tests
