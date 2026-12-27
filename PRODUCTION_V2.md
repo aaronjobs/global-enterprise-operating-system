@@ -307,6 +307,71 @@ and sandbox providers are not implemented by this runner: set
 Other values fail with actionable configuration errors. Model endpoints must
 use `localhost` or a loopback IP address.
 
+## Decision & Outcome Records
+
+GEOS separates a governed execution record from raw model payloads and
+telemetry. A Decision & Outcome Record (DOR) captures the human judgment,
+observed result, and future permission signal associated with a workflow
+run. Store DORs separately from execution logs, and reference evidence only
+through external or internal IDs.
+
+| Field | Purpose |
+|---|---|
+| `schema_version`, `record_id`, `record_version`, `created_at` | Identify and version the record. |
+| `execution_ref` | Link the record to a workflow, outcome brief, eval run, approval, and execution mode. |
+| `decision` | Record the approval, rejection, exception, or override, its rationale, and context tags. |
+| `outcome` | Record a pending, verified, reverted, or inconclusive real-world result and evidence reference. |
+| `learning` | Define the next adjustment, whether eval updates are required, and whether permissions should hold, tighten, or widen. |
+
+A DOR must not contain raw prompts, model responses, secrets, PII, or telemetry
+payloads. The `curator` is the human owner who reviewed the decision. Store
+git-tracked records under `geos/records/decisions/`; keep ephemeral redacted
+operational logs under the gitignored `.geos_telemetry/` directory.
+
+```yaml
+schema_version: "1.0"
+record_id: "dor-2026-12-27-001"
+record_version: 1
+created_at: "2026-12-27T18:15:00Z"
+curator: "aaron"
+
+execution_ref:
+  workflow: "finserv-marketing-draft"
+  outcome_brief_id: "ob-cd-campaign-v1"
+  eval_run_id: "eval-2026-12-27-004"
+  approval_id: "apr-9f3c21a"
+  mode: "controlled-live"
+
+decision:
+  type: "approval"
+  summary: "Approved CD rate email draft after compliance check on APY wording."
+  rationale: >
+    The eval gate passed structure and tone checks, but human review required
+    moving the early-withdrawal disclosure above the CTA.
+  context_tags:
+    - "compliance-disclosure"
+    - "finserv-marketing"
+
+outcome:
+  status: "verified"
+  observed_result: >
+    Draft cleared legal review with zero redlines and raised no flags in a
+    controlled test batch.
+  evidence_ref: "review-ticket-442"
+
+learning:
+  next_adjustment: "Add an explicit APY disclosure-placement check to the workflow eval JSONL."
+  eval_update_required: true
+  permission_signal: "hold"
+```
+
+Post-execution updates may change `outcome.status`, `outcome.observed_result`,
+`outcome.evidence_ref`, and `learning`; they must preserve the original
+`record_id`, `record_version`, and execution references unless a new record
+version is intentionally created. The `permission_signal` is advisory evidence
+for future human review. It does not automatically widen or tighten runtime
+permissions.
+
 ## Support
 
 For issues, questions, or contributions:
