@@ -185,3 +185,13 @@
 > ---
 >
 > *Built with GEOS  the operating system for enterprise AI.*
+
+## Local Execute Runner
+
+The file-only `execute` CLI supports local OpenAI-compatible models and
+permission-checked UTF-8 file reads and writes. See
+[`PRODUCTION_V2.md`](PRODUCTION_V2.md#local-execute-runner) for configuration
+and usage. Reads are dry-run only; writes require controlled-live mode, passing
+JSONL evaluations, write-path permission, and a matching single-use signed
+approval. Long-term memory and sandboxing are explicitly disabled until
+implemented.
