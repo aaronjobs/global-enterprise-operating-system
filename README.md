@@ -41,7 +41,22 @@
 >
 >  README.md
 > ```
-> ---
+
+### Governed Record Layout
+
+```text
+geos/
+├── records/
+│   └── decisions/        # human-curated, git-tracked YAML
+├── evals/                # JSONL eval suites
+└── .geos_telemetry/      # gitignored, ephemeral, redacted operational logs
+```
+
+The example `dor-2026-12-27-001.yaml` record is under
+`geos/records/decisions/`. It is separate from raw execution payloads and
+redacted operational telemetry.
+
+---
 >
 > ## The Centers Architecture
 >
@@ -194,4 +209,5 @@ permission-checked UTF-8 file reads and writes. See
 and usage. Reads are dry-run only; writes require controlled-live mode, passing
 JSONL evaluations, write-path permission, and a matching single-use signed
 approval. Long-term memory and sandboxing are explicitly disabled until
-implemented.
+implemented. Human-reviewed decision, outcome, and learning records are
+documented in [`PRODUCTION_V2.md`](PRODUCTION_V2.md#decision--outcome-records).
