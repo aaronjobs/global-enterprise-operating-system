@@ -42,7 +42,7 @@ class HarnessMetadata(BaseModel):
 
 class SandboxConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    provider: Literal["local", "container", "openshell"] = "container"
+    provider: Literal["disabled", "local", "container", "openshell"] = "container"
     network_access: Literal["none", "restricted", "full"] = "restricted"
     read_only_workspace_default: bool = True
 
@@ -52,6 +52,7 @@ class RuntimeConfig(BaseModel):
     mode: Literal["dry-run", "specialist-review", "controlled-live"] = "dry-run"
     max_turns: int = Field(default=16, ge=1, le=200)
     step_timeout_seconds: int = Field(default=120, ge=5, le=3600)
+    workspace_path: str = "."
     sandbox: SandboxConfig = Field(default_factory=SandboxConfig)
 
 
@@ -61,6 +62,8 @@ class ModelConfig(BaseModel):
     name: str = Field(min_length=1)
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     max_tokens: int | None = Field(default=None, ge=1)
+    base_url: str = "http://127.0.0.1:1234/v1"
+    api_key_env: str | None = None
 
 
 class SupervisorRouting(BaseModel):
@@ -103,7 +106,7 @@ class ShortTermMemory(BaseModel):
     model_config = ConfigDict(extra="forbid")
     backend: str = "in-memory-session"
     max_messages: int = Field(default=40, ge=1)
-    compaction_strategy: str = "summarize-older-turns"
+    compaction_strategy: str = "truncate-oldest-messages"
 
 
 class LongTermMemory(BaseModel):
@@ -496,6 +499,30 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Read one token or a JSON array of tokens from stdin.",
     )
+
+    execute_parser = subparsers.add_parser(
+        "execute", help="Run a local OpenAI-compatible model through the GEOS supervisor."
+    )
+    execute_parser.add_argument("--config", type=Path, default=argparse.SUPPRESS)
+    execute_parser.add_argument("--task", required=True)
+    execute_parser.add_argument(
+        "--mode", choices=["dry-run", "specialist-review", "controlled-live"]
+    )
+    execute_parser.add_argument("--agent-id")
+    execute_parser.add_argument(
+        "--action", choices=["task", "read", "write"], default="task"
+    )
+    execute_parser.add_argument("--target-path")
+    execute_parser.add_argument(
+        "--workspace",
+        type=Path,
+        help="Workspace root for file operations (defaults to runtime.workspace_path).",
+    )
+    execute_parser.add_argument(
+        "--approval-token-stdin",
+        action="store_true",
+        help="Read one token or a JSON array of tokens from stdin.",
+    )
     return parser
 
 
@@ -525,6 +552,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate":
         print(f"VALID: {config.metadata.name} ({len(config.sub_agents)} sub-agents)")
         return 0
+
+    if args.command == "execute":
+        from geos.runtime import ExecutionError, execute_command
+
+        try:
+            return execute_command(config, args)
+        except (ExecutionError, sqlite3.Error) as exc:
+            print(f"EXECUTION ERROR: {exc}", file=sys.stderr)
+            return 1
 
     try:
         approval_tokens = _read_approval_tokens() if args.approval_token_stdin else []

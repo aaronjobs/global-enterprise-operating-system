@@ -8,10 +8,9 @@ runtime:
   mode: dry-run
   max_turns: 16
   step_timeout_seconds: 120
+  workspace_path: .
   sandbox:
-    provider: container
-    network_access: restricted
-    read_only_workspace_default: true
+    provider: disabled
 
 supervisor:
   id: supervisor
@@ -19,6 +18,7 @@ supervisor:
   model:
     provider: local
     name: supervisor
+    base_url: http://127.0.0.1:1234/v1
   routing:
     allowed_sub_agents:
       - compute-agent
@@ -31,6 +31,7 @@ sub_agents:
     model:
       provider: local
       name: compute-agent
+      base_url: http://127.0.0.1:1234/v1
     permissions:
       read:
         - Centers/**
@@ -40,6 +41,24 @@ sub_agents:
         - artifacts/**
         - datasets/**
     tools: []
+
+memory:
+  short_term:
+    backend: in-memory-session
+    max_messages: 40
+    compaction_strategy: truncate-oldest-messages
+  long_term:
+    backend: disabled
+
+telemetry:
+  enabled: true
+  redact_pii_and_secrets: true
+  evaluations:
+    suite_path: evals/geos-smoke.jsonl
+    min_pass_rate: 0.9
+  traces:
+    exporter: jsonl-file
+    fallback_path: artifacts/geos-telemetry/traces.jsonl
 
 approval_gates:
   default_policy: require-approval-for-mutations

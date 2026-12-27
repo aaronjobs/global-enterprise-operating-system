@@ -254,6 +254,43 @@ make docker-build
 4. ✅ Monitor with observability stack
 5. ✅ Scale agent fleet
 
+## Local Execute Runner
+
+The `geos-harness` CLI (also available through `geos_harness_runner.py`) supports a
+file-only local execution mode. Configure the supervisor and sub-agent with local
+OpenAI-compatible endpoints in `geos-harness.yaml`, then validate and run:
+
+```bash
+python geos_harness_runner.py --config geos-harness.yaml validate
+python geos_harness_runner.py execute --config geos-harness.yaml \
+  --workspace . --task "Summarize the project README"
+python geos_harness_runner.py execute --config geos-harness.yaml \
+  --workspace . --action read --target-path README.md \
+  --task "Summarize this file"
+```
+
+Reads are restricted by the selected sub-agent's `permissions.read` patterns and
+are available only in `dry-run` mode. The runner confines resolved paths to the
+workspace, rejects traversal and all symlink traversal, and reads/writes strict
+UTF-8 text only. It exposes no shell or arbitrary tools; model requests are restricted
+to the configured localhost or loopback endpoint.
+
+Writes are disabled unless all controls pass: use `controlled-live`, allow the
+target in `permissions.write`, configure a passing JSONL eval suite, and supply a
+valid single-use approval token matching the write action and target path. Feed
+the signed token (or JSON array of tokens) on stdin with
+`--approval-token-stdin`; set `GEOS_APPROVAL_HMAC_KEY` and optionally
+`GEOS_APPROVAL_DB`. Eval lines contain `prompt` and `expected_contains` strings;
+the configured minimum pass rate is enforced before any write.
+
+Short-term context is held in memory for the current run only, with older
+messages truncated to the configured limit. Prompt and response text is not
+written to telemetry; enabled telemetry must retain redaction. Long-term memory
+and sandbox providers are not implemented by this runner: set
+`memory.long_term.backend: disabled` and `runtime.sandbox.provider: disabled`.
+Other values fail with actionable configuration errors. Model endpoints must
+use `localhost` or a loopback IP address.
+
 ## Support
 
 For issues, questions, or contributions:
