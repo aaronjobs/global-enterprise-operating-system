@@ -254,6 +254,22 @@ make docker-build
 4. ✅ Monitor with observability stack
 5. ✅ Scale agent fleet
 
+## Further Reading
+
+- [Agentic Warfare 1.9 (interactive PDF)](https://static.scale.com/uploads/6691558a94899f2f65a87a75/Agentic%20Warfare%201_9-interactive.pdf)
+
+## Methodologies & Architecture Mapping
+
+The following is an original GEOS engineering synthesis of the runtime controls,
+not a summary of the linked PDF.
+
+| Methodology | GEOS implementation | Operational effect |
+|---|---|---|
+| Supervised delegation | The supervisor must plan before dispatch and may route only to configured sub-agents; execution is bounded by `runtime.max_turns`. | Keeps orchestration separate from specialist work and limits uncontrolled delegation. |
+| Fail-closed authority | File actions check agent path permissions and workspace confinement. Reads are dry-run only; writes require controlled-live mode, a passing eval suite, and a matching single-use signed approval. | Denies mutations by default and binds an authorized write to its approved target. |
+| Evaluation before mutation | The configured JSONL suite checks model responses against expected content and enforces `min_pass_rate` before a write is attempted. A zero threshold is rejected. | Makes a passing quality gate a prerequisite for controlled writes. |
+| Redacted operational telemetry | Execution emits bounded event metadata and uses the harness redaction path for secrets and PII; task and model-response text are excluded. | Supports operational visibility while limiting sensitive content in telemetry. |
+
 ## Local Execute Runner
 
 The `geos-harness` CLI (also available through `geos_harness_runner.py`) supports a
